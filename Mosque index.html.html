@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chromebook VR: A Day at the Mosque</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --panel: rgba(10, 18, 34, 0.84);
+      --card: rgba(255,255,255,0.09);
+      --text: #f6f7fb;
+      --muted: #ced7ef;
+      --accent: #68c6ff;
+      --accent2: #ffd76a;
+      --good: #95e5a3;
+      --shadow: 0 18px 50px rgba(0,0,0,0.35);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top, #1e3660 0%, #0b1630 42%, #07101e 100%);
+    }
+    body { padding: 18px; }
+    .app {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+    }
+    .panel {
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .sidebar {
+      padding: 18px;
+      position: sticky;
+      top: 18px;
+      align-self: start;
+    }
+    h1 { margin: 0 0 10px; font-size: 1.9rem; line-height: 1.14; }
+    h2 { margin: 0 0 10px; font-size: 1.2rem; }
+    h3 { margin: 0 0 6px; }
+    p { color: var(--muted); line-height: 1.5; }
+    .small { font-size: 0.95rem; }
+    .badge {
+      display: inline-block;
+      background: rgba(255,215,106,0.15);
+      color: #fff0bf;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.84rem;
+      margin-bottom: 10px;
+    }
+    .progress {
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      height: 11px;
+      margin: 12px 0 18px;
+    }
+    .progress > div {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #8de8c3);
+      transition: width 0.35s ease;
+    }
+    .station-list { display: grid; gap: 10px; margin: 14px 0 18px; }
+    .station-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      font-size: 0.98rem;
+    }
+    .station-btn:hover, .station-btn.active {
+      transform: translateY(-1px);
+      background: rgba(104,198,255,0.16);
+      border-color: rgba(104,198,255,0.46);
+    }
+    .main { display: grid; gap: 18px; }
+    .hero, .scene-card, .challenge-card { padding: 18px; }
+    .map {
+      position: relative;
+      height: 240px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+      background:
+        radial-gradient(circle at 52% 40%, rgba(255,215,106,0.24), transparent 15%),
+        linear-gradient(180deg, #193256 0%, #0d1e38 100%);
+    }
+    .grid {
+      position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px);
+      background-size: 26px 26px;
+      opacity: 0.28;
+    }
+    .building {
+      position: absolute;
+      left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 240px; height: 110px;
+    }
+    .b-dome {
+      position: absolute;
+      width: 90px; height: 56px; left: 74px; top: 6px;
+      background: rgba(255,215,106,0.88);
+      border-radius: 90px 90px 16px 16px;
+      box-shadow: 0 0 30px rgba(255,215,106,0.25);
+    }
+    .b-base {
+      position: absolute;
+      left: 28px; top: 58px; width: 185px; height: 42px;
+      background: rgba(235,244,255,0.18);
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .minaret, .minaret2 {
+      position: absolute; top: 14px; width: 24px; height: 92px;
+      background: rgba(235,244,255,0.16);
+      border-radius: 10px 10px 4px 4px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .minaret { left: 10px; }
+    .minaret2 { right: 10px; }
+    .crescent {
+      position: absolute; width: 18px; height: 18px; border: 3px solid var(--accent2); border-right-color: transparent; border-bottom-color: transparent;
+      border-radius: 50%; transform: rotate(45deg);
+      top: -10px; left: 3px;
+    }
+    .map-pin {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 18px; height: 18px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 0 10px rgba(104,198,255,0.14), 0 0 18px rgba(104,198,255,0.8);
+    }
+    .map-label {
+      position: absolute; left: calc(50% + 20px); top: calc(50% - 10px);
+      background: rgba(8,15,32,0.82); padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08);
+    }
+    .scene {
+      position: relative;
+      min-height: 560px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+      background-size: cover;
+      background-position: center;
+    }
+    .scene::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(5,10,20,0.12) 0%, rgba(5,10,20,0.18) 30%, rgba(5,10,20,0.76) 100%);
+      pointer-events: none;
+    }
+    .hud {
+      position: absolute; top: 18px; left: 18px; right: 18px; z-index: 2;
+      display: flex; justify-content: space-between; align-items: start; gap: 12px;
+    }
+    .hud-card, .controls, .legend {
+      background: rgba(6,12,28,0.72);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .hud-card { max-width: 560px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: none;
+      background: linear-gradient(180deg, #7ecfff, #5ba9df);
+      color: #04101d;
+      font-weight: 700;
+      padding: 10px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    button.alt {
+      background: rgba(255,255,255,0.12);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .hotspot {
+      position: absolute; z-index: 3;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #3ea6ff; border: 2px solid white; cursor: pointer;
+      box-shadow: 0 0 0 8px rgba(62,166,255,0.15), 0 0 14px rgba(62,166,255,0.9);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%{transform:scale(1)} 50%{transform:scale(1.08)} 100%{transform:scale(1)} }
+    .hotspot-label {
+      position: absolute; z-index: 3; transform: translate(16px, -4px);
+      background: rgba(8,16,36,0.82); padding: 8px 10px; border-radius: 12px;
+      font-size: 0.92rem; white-space: nowrap; border: 1px solid rgba(255,255,255,0.08); box-shadow: var(--shadow);
+    }
+    .info-box {
+      position: absolute; left: 18px; right: 18px; bottom: 18px; z-index: 4;
+      background: rgba(6,12,28,0.79); border: 1px solid rgba(255,255,255,0.1); border-radius: 18px; padding: 16px;
+      box-shadow: var(--shadow); backdrop-filter: blur(10px); max-width: 760px;
+    }
+    .info-title { color: var(--accent2); font-weight: 700; margin-bottom: 8px; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .chip {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; padding: 6px 10px; font-size: 0.85rem; color: var(--text);
+    }
+    .legend {
+      position: absolute; right: 18px; bottom: 18px; z-index: 4; max-width: 260px;
+    }
+    .challenge-grid { display: grid; gap: 12px; }
+    .question {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 14px;
+    }
+    .question button { margin: 8px 8px 0 0; }
+    .feedback { margin-top: 8px; font-weight: 700; }
+    .good { color: var(--good); }
+    .bad { color: #ffb6b6; }
+    .footer-note { margin-top: 12px; font-size: 0.93rem; }
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .scene { min-height: 620px; }
+      .legend { position: static; margin: 14px 18px 0 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="panel sidebar">
+      <div class="badge">Chromebook VR Field Trip</div>
+      <h1>A Day at the Mosque</h1>
+      <p class="small">Travel through a mosque and follow one Muslim through the rhythm of the five daily prayers. Students can click hotspots, listen to narration, and move station by station like a real daily prayer journey.</p>
+
+      <h2>Journey Progress</h2>
+      <div class="progress"><div id="progressFill"></div></div>
+      <p id="progressText" class="small">Station 1 of 5</p>
+
+      <h2>Stations</h2>
+      <div id="stationList" class="station-list"></div>
+
+      <h2>How to Explore</h2>
+      <p class="small">Click the blue hotspots in the scene. Use the narration button to hear each station read aloud. On a Chromebook, students can use the trackpad or touchscreen.</p>
+    </aside>
+
+    <main class="main">
+      <section class="panel hero">
+        <h2>Interactive Mosque Map</h2>
+        <p>Begin outside the mosque, then enter the prayer hall, watch the call to prayer gather worshipers, and follow the pattern of prayer through the day.</p>
+        <div class="map">
+          <div class="grid"></div>
+          <div class="building">
+            <div class="minaret"><div class="crescent"></div></div>
+            <div class="minaret2"><div class="crescent"></div></div>
+            <div class="b-dome"></div>
+            <div class="b-base"></div>
+          </div>
+          <div class="map-pin"></div>
+          <div class="map-label">Mosque prayer journey</div>
+        </div>
+      </section>
+
+      <section class="panel scene-card">
+        <div id="scene" class="scene">
+          <div class="hud">
+            <div class="hud-card">
+              <div class="badge" id="stationBadge">Station 1</div>
+              <h2 id="sceneTitle">Outside the Mosque</h2>
+              <p id="sceneIntro">A Muslim arrives at the mosque knowing that prayer shapes the entire day. The mosque is more than a building. It is a place for worship, learning, and community.</p>
+            </div>
+            <div class="controls">
+              <button id="prevBtn" class="alt">◀ Previous</button>
+              <button id="narrateBtn">🔊 Narration</button>
+              <button id="nextBtn" class="alt">Next ▶</button>
+            </div>
+          </div>
+
+          <div id="hotspots"></div>
+
+          <div class="info-box">
+            <div class="info-title" id="infoTitle">Click a hotspot</div>
+            <div id="infoText">Each hotspot explains a part of mosque life and the five daily prayers.</div>
+            <div class="chips" id="infoChips"></div>
+          </div>
+
+          <div class="legend">
+            <h3>Five Daily Prayers</h3>
+            <p class="small">Fajr at dawn, Dhuhr at midday, Asr in the afternoon, Maghrib at sunset, and Isha at night.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel challenge-card">
+        <h2>Student Pilgrimage Challenge</h2>
+        <p>Complete the prayer journey by answering the questions below.</p>
+        <div class="challenge-grid" id="challenge"></div>
+        <p id="challengeScore" class="footer-note"></p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const stations = [
+      {
+        title: "Outside the Mosque",
+        badge: "Station 1",
+        intro: "A Muslim arrives at the mosque knowing that prayer shapes the entire day. The mosque is more than a building. It is a place for worship, learning, and community.",
+        background: "linear-gradient(180deg, rgba(11,25,54,0.15), rgba(11,25,54,0.1)), radial-gradient(circle at 50% 20%, rgba(255,212,121,0.28), transparent 20%), linear-gradient(180deg, #6ea0d8 0%, #d7b980 46%, #a06f4f 100%)",
+        narration: "Station one. Outside the mosque. A mosque is a place where Muslims gather to worship God, pray together, and learn as a community.",
+        hotspots: [
+          { x: 48, y: 42, label: "What is a mosque?", title: "What is a mosque?", text: "A mosque is a Muslim place of worship. Muslims come there to pray, hear the Qur'an, learn, and gather as a community.", chips: ["worship", "community", "learning"] },
+          { x: 26, y: 48, label: "Why remove shoes?", title: "Why remove shoes?", text: "Shoes are removed to help keep the prayer space clean because Muslims place their foreheads, hands, knees, and feet on the floor during prayer.", chips: ["cleanliness", "respect"] },
+          { x: 72, y: 37, label: "Who comes here?", title: "Who comes here?", text: "People of many ages may come to the mosque: children learning, adults praying, and families gathering for special days and Friday prayer.", chips: ["families", "Friday prayer"] }
+        ]
+      },
+      {
+        title: "Preparing to Pray",
+        badge: "Station 2",
+        intro: "Before prayer, Muslims often make wudu, a washing of the hands, face, arms, and feet. This helps prepare body and mind for worship.",
+        background: "linear-gradient(180deg, rgba(8,18,36,0.18), rgba(8,18,36,0.08)), radial-gradient(circle at 18% 28%, rgba(120,199,255,0.24), transparent 18%), linear-gradient(180deg, #8eb4c7 0%, #607c91 40%, #2c3945 100%)",
+        narration: "Station two. Preparing to pray. Muslims often make wudu before salah to approach prayer with cleanliness and focus.",
+        hotspots: [
+          { x: 24, y: 56, label: "What is wudu?", title: "What is wudu?", text: "Wudu is a ritual washing before prayer. It usually includes washing the hands, mouth, nose, face, arms, wiping the head, and washing the feet.", chips: ["washing", "preparation"] },
+          { x: 56, y: 42, label: "Why prepare?", title: "Why prepare?", text: "Preparation reminds Muslims that prayer is important. It is a moment to pause, become calm, and turn attention toward God.", chips: ["focus", "reverence"] },
+          { x: 77, y: 63, label: "Call to prayer", title: "What is the call to prayer?", text: "The adhan is the call to prayer. It announces that it is time to stop and remember God.", chips: ["adhan", "time to pray"] }
+        ]
+      },
+      {
+        title: "Inside the Prayer Hall",
+        badge: "Station 3",
+        intro: "Worshipers line up shoulder to shoulder. The prayer hall points toward Mecca, the direction called the qiblah.",
+        background: "linear-gradient(180deg, rgba(10,18,34,0.12), rgba(10,18,34,0.05)), radial-gradient(circle at 50% 16%, rgba(255,218,143,0.22), transparent 16%), linear-gradient(180deg, #caa46f 0%, #9e7444 38%, #513826 100%)",
+        narration: "Station three. Inside the prayer hall. Muslims stand in rows facing Mecca. Rich and poor stand equally before God.",
+        hotspots: [
+          { x: 50, y: 32, label: "What is qiblah?", title: "What is qiblah?", text: "Qiblah is the direction Muslims face when they pray. It points toward the Kaaba in Mecca.", chips: ["direction", "Mecca"] },
+          { x: 34, y: 59, label: "Why rows?", title: "Why do Muslims stand in rows?", text: "Standing in rows shows unity, order, and equality. Everyone faces the same direction and performs the same prayer movements.", chips: ["unity", "equality"] },
+          { x: 74, y: 48, label: "Prayer rug", title: "What happens during salah?", text: "During salah, Muslims stand, bow, kneel, and prostrate while reciting prayers and verses from the Qur'an.", chips: ["stand", "bow", "prostrate"] }
+        ]
+      },
+      {
+        title: "Five Times a Day",
+        badge: "Station 4",
+        intro: "The five daily prayers organize the whole day. Some Muslims pray each prayer at home or work, and many also come to the mosque, especially when they are able.",
+        background: "linear-gradient(180deg, rgba(8,18,36,0.14), rgba(8,18,36,0.08)), radial-gradient(circle at 80% 18%, rgba(255,210,103,0.24), transparent 18%), linear-gradient(180deg, #7b9bd0 0%, #ab8254 46%, #3d2e2d 100%)",
+        narration: "Station four. Five times a day. Muslims pray at dawn, midday, afternoon, sunset, and night. Prayer keeps the believer connected to God throughout the day.",
+        hotspots: [
+          { x: 18, y: 26, label: "Fajr", title: "Fajr", text: "Fajr is prayed before sunrise. It begins the day with remembrance of God.", chips: ["dawn"] },
+          { x: 36, y: 36, label: "Dhuhr", title: "Dhuhr", text: "Dhuhr is prayed around midday, often after the sun passes its highest point.", chips: ["midday"] },
+          { x: 53, y: 45, label: "Asr", title: "Asr", text: "Asr is prayed in the afternoon and reminds Muslims to stay faithful as the day continues.", chips: ["afternoon"] },
+          { x: 70, y: 54, label: "Maghrib", title: "Maghrib", text: "Maghrib is prayed just after sunset.", chips: ["sunset"] },
+          { x: 84, y: 62, label: "Isha", title: "Isha", text: "Isha is the night prayer and closes the day with worship.", chips: ["night"] }
+        ]
+      },
+      {
+        title: "Community and Reflection",
+        badge: "Station 5",
+        intro: "After prayer, people may stay to greet one another, study, listen to a lesson, or spend quiet time reflecting. The mosque helps shape both worship and community life.",
+        background: "linear-gradient(180deg, rgba(7,12,28,0.18), rgba(7,12,28,0.08)), radial-gradient(circle at 50% 18%, rgba(141,232,195,0.18), transparent 18%), linear-gradient(180deg, #1f2b4f 0%, #31436b 32%, #161f35 100%)",
+        narration: "Station five. Community and reflection. Prayer does not end with the final words. The mosque also forms friendship, learning, charity, and belonging.",
+        hotspots: [
+          { x: 26, y: 47, label: "Friday prayer", title: "Why is Friday important?", text: "Friday is a special congregational day in Islam. Many Muslims gather for a sermon and communal prayer at the mosque.", chips: ["Jumu'ah", "sermon"] },
+          { x: 51, y: 39, label: "Learning", title: "What else happens at a mosque?", text: "Mosques often host Qur'an study, charity projects, community meals, and classes for children and adults.", chips: ["study", "charity", "classes"] },
+          { x: 76, y: 57, label: "Belonging", title: "Why does the mosque matter?", text: "The mosque gives Muslims a place to worship together and support each other. It is both a spiritual home and a community center.", chips: ["belonging", "support"] }
+        ]
+      }
+    ];
+
+    const questions = [
+      {
+        q: "What is the main purpose of a mosque?",
+        options: ["A place for worship and community", "A shopping center", "A government office"],
+        answer: 0
+      },
+      {
+        q: "What is wudu?",
+        options: ["A type of feast", "Preparation washing before prayer", "A holiday prayer"],
+        answer: 1
+      },
+      {
+        q: "How many daily prayers are practiced in Islam?",
+        options: ["Three", "Five", "Seven"],
+        answer: 1
+      },
+      {
+        q: "What is the qiblah?",
+        options: ["A prayer rug", "A call to prayer", "The direction Muslims face when praying"],
+        answer: 2
+      }
+    ];
+
+    let currentStation = 0;
+    const scene = document.getElementById('scene');
+    const sceneTitle = document.getElementById('sceneTitle');
+    const sceneIntro = document.getElementById('sceneIntro');
+    const stationBadge = document.getElementById('stationBadge');
+    const hotspotsEl = document.getElementById('hotspots');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const stationList = document.getElementById('stationList');
+    const infoTitle = document.getElementById('infoTitle');
+    const infoText = document.getElementById('infoText');
+    const infoChips = document.getElementById('infoChips');
+
+    function renderStationButtons() {
+      stationList.innerHTML = '';
+      stations.forEach((station, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'station-btn' + (index === currentStation ? ' active' : '');
+        btn.textContent = `${index + 1}. ${station.title}`;
+        btn.onclick = () => { currentStation = index; renderStation(); };
+        stationList.appendChild(btn);
+      });
+    }
+
+    function showInfo(hotspot) {
+      infoTitle.textContent = hotspot.title;
+      infoText.textContent = hotspot.text;
+      infoChips.innerHTML = '';
+      (hotspot.chips || []).forEach(chip => {
+        const el = document.createElement('span');
+        el.className = 'chip';
+        el.textContent = chip;
+        infoChips.appendChild(el);
+      });
+    }
+
+    function renderStation() {
+      const station = stations[currentStation];
+      stationBadge.textContent = station.badge;
+      sceneTitle.textContent = station.title;
+      sceneIntro.textContent = station.intro;
+      scene.style.background = station.background;
+      hotspotsEl.innerHTML = '';
+
+      station.hotspots.forEach((hotspot, i) => {
+        const dot = document.createElement('button');
+        dot.className = 'hotspot';
+        dot.style.left = hotspot.x + '%';
+        dot.style.top = hotspot.y + '%';
+        dot.setAttribute('aria-label', hotspot.label);
+        dot.onclick = () => showInfo(hotspot);
+
+        const label = document.createElement('div');
+        label.className = 'hotspot-label';
+        label.style.left = hotspot.x + '%';
+        label.style.top = hotspot.y + '%';
+        label.textContent = hotspot.label;
+
+        hotspotsEl.appendChild(dot);
+        hotspotsEl.appendChild(label);
+
+        if (i === 0) showInfo(hotspot);
+      });
+
+      progressFill.style.width = `${((currentStation + 1) / stations.length) * 100}%`;
+      progressText.textContent = `Station ${currentStation + 1} of ${stations.length}`;
+      renderStationButtons();
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) {
+        alert('This browser does not support narration.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.96;
+      utter.pitch = 1;
+      speechSynthesis.speak(utter);
+    }
+
+    document.getElementById('prevBtn').onclick = () => {
+      currentStation = (currentStation - 1 + stations.length) % stations.length;
+      renderStation();
+    };
+    document.getElementById('nextBtn').onclick = () => {
+      currentStation = (currentStation + 1) % stations.length;
+      renderStation();
+    };
+    document.getElementById('narrateBtn').onclick = () => {
+      speak(stations[currentStation].narration + ' ' + stations[currentStation].intro);
+    };
+
+    function renderChallenge() {
+      const wrap = document.getElementById('challenge');
+      wrap.innerHTML = '';
+      questions.forEach((item, qIndex) => {
+        const box = document.createElement('div');
+        box.className = 'question';
+        const title = document.createElement('div');
+        title.innerHTML = `<strong>${qIndex + 1}. ${item.q}</strong>`;
+        box.appendChild(title);
+
+        const feedback = document.createElement('div');
+        feedback.className = 'feedback';
+
+        item.options.forEach((option, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'alt';
+          btn.textContent = option;
+          btn.onclick = () => {
+            box.dataset.correct = idx === item.answer ? '1' : '0';
+            feedback.textContent = idx === item.answer ? 'Correct!' : 'Try again.';
+            feedback.className = 'feedback ' + (idx === item.answer ? 'good' : 'bad');
+            updateScore();
+          };
+          box.appendChild(btn);
+        });
+
+        box.appendChild(feedback);
+        wrap.appendChild(box);
+      });
+    }
+
+    function updateScore() {
+      const boxes = [...document.querySelectorAll('.question')];
+      const correct = boxes.filter(b => b.dataset.correct === '1').length;
+      document.getElementById('challengeScore').textContent = `Score: ${correct} out of ${questions.length} correct.`;
+    }
+
+    renderStation();
+    renderChallenge();
+    updateScore();
+  </script>
+</body>
+</html>
